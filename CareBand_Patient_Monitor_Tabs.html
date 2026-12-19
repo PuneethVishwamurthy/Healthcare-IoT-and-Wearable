@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CareBand Patient Monitor: ThingSpeak and Blynk Dashboard</title>
+<meta name="claude:search" content="Wearable patient monitor dashboard with ThingSpeak and Blynk, a concept tab explaining healthcare IoT with animated data flow, and an animations tab with sensor on and off switches that trigger alerts.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{--bg:#eef3f2;--card:#fff;--ink:#10302e;--mute:#5b7473;--line:#d9e5e3;--acc:#0b7a75;--bad:#d6453d;--mid:#b77a0a;--ok:#2e9e5b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1717;--card:#122524;--ink:#e3f1ef;--mute:#8fb0ad;--line:#25423f;--acc:#3fd0c6;--bad:#ff7a70;--mid:#f0b94a;--ok:#5fd08a}}
+:root[data-theme="dark"]{--bg:#0b1717;--card:#122524;--ink:#e3f1ef;--mute:#8fb0ad;--line:#25423f;--acc:#3fd0c6;--bad:#ff7a70;--mid:#f0b94a;--ok:#5fd08a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:1.25rem;margin:0}.sub{color:var(--mute);font-size:.85rem;margin:0}
+h2{font-size:.95rem;margin:0 0 8px}
+button,.btn{font:inherit;font-size:.85rem;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer;text-decoration:none;display:inline-block}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.top{display:grid;gap:12px;grid-template-columns:2fr 1fr;margin-bottom:12px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.hr{display:flex;align-items:baseline;gap:8px}.hr b{font-size:2.6rem;line-height:1}
+.state{border-radius:99px;padding:2px 10px;font-size:.8rem;font-weight:700;color:#fff;background:var(--ok)}
+.state.High,.state.Low{background:var(--bad)}.state.Watch{background:var(--mid)}
+canvas{width:100%;display:block}
+.vitals{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px}
+.v .nm{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem}
+.v .val{font-size:1.9rem;font-weight:700;line-height:1.15}.v .u{font-size:.8rem;color:var(--mute);font-weight:400;margin-left:3px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:6px 0;position:relative}
+.bar i{position:absolute;top:-3px;width:4px;height:12px;border-radius:2px;background:var(--ink)}
+.bar u{position:absolute;top:0;height:6px;background:var(--ok);opacity:.35;border-radius:3px}
+.rg{color:var(--mute);font-size:.75rem}
+.two{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.f{display:grid;gap:8px;margin-bottom:8px}.f label{display:grid;gap:2px;font-size:.8rem;color:var(--mute)}.f input[type=text],.f input[type=password]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;width:100%}
+.f select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;width:100%}
+.chk{display:flex;gap:6px;align-items:center;font-size:.8rem;color:var(--mute);margin:6px 0}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.pill{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:.8rem}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:5px}
+.sw{width:44px;height:24px;border-radius:99px;border:1px solid var(--line);background:var(--line);position:relative;padding:0}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-pressed="true"]{background:var(--acc)}.sw[aria-pressed="true"]:after{left:22px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.banner{display:none;background:var(--bad);color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+nav.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}nav.tabs button[aria-selected="true"]{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:700}
+section[hidden]{display:none}
+.g3{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:12px}
+.steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:12px}
+.step{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);transition:border-color .3s,transform .3s}
+.step.on{border-color:var(--acc);transform:translateY(-3px)}
+.step b{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--bg);align-items:center;justify-content:center;margin-right:6px}
+.step p,.g3 p{margin:6px 0 0;font-size:.85rem;color:var(--mute)}
+.ani{display:grid;gap:12px;grid-template-columns:310px 1fr}@media(max-width:860px){.ani{grid-template-columns:1fr}}
+.trow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.trow .vv{font-size:.78rem;color:var(--mute)}.trow.off{opacity:.55}
+.fb{font-size:.75rem;padding:3px 8px}.fb[aria-pressed="true"]{background:var(--bad);color:#fff;border-color:var(--bad)}
+.al{max-height:170px;overflow:auto;font-size:.85rem}.al div{padding:4px 0;border-bottom:1px solid var(--line)}.al .bad{color:var(--bad);font-weight:700}
+svg text{fill:var(--ink);font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div><h1>CareBand patient monitor</h1><p class="sub">Healthcare IoT and wearable devices, ward 4B, demo patient (simulated data)</p></div>
+ <div class="row"><span class="pill" id="src">Source: simulated</span><span class="pill"><span class="dot" id="dot"></span><span id="st">Live</span></span><button id="pause">Pause</button><button id="theme">Theme</button></div>
+</header>
+<div class="banner" id="banner" role="alert"></div>
+<nav class="tabs" id="tabs" role="tablist"></nav>
+<section id="p-dash">
+
+<div class="top">
+ <div class="card"><div class="row" style="justify-content:space-between"><h2>ECG, chest patch</h2><div class="hr"><b id="hrbig">72</b><span class="sub">bpm</span></div></div><canvas id="ecg" height="110"></canvas></div>
+ <div class="card"><h2>Patient status</h2><div class="row"><span class="state" id="ov">Normal</span></div><p class="sub" id="ovt" style="margin-top:8px">All vitals within range.</p><p class="sub" style="margin-top:8px">Updated <b id="ts">--</b></p></div>
+</div>
+
+<div class="vitals" id="vitals"></div>
+
+<div class="two">
+ <div class="card"><h2>ThingSpeak channel (Public Only)</h2>
+  <p class="sub" style="margin-bottom:8px"><strong>Note:</strong> Enter only a <strong>public</strong> ThingSpeak Channel ID. Private channels are not supported.</p>
+  <div class="f"><label>Public Channel ID (any public channel)<input type="text" id="tsid" inputmode="numeric" autocomplete="off" placeholder="e.g. 3036293"></label>
+  <label>Write API key (optional, only to push data to your channel)<input type="password" id="tsw" autocomplete="off"></label></div>
+  <div class="row"><button class="pri" id="tsc">Connect</button><button id="push">Send values now</button><a class="btn" href="https://thingspeak.com/channels/public" target="_blank" rel="noopener">Browse Public Channels</a></div>
+  <label class="chk"><input type="checkbox" id="tsx"> Send the simulated readings to this channel every 15 s (acts as the wearable)</label>
+  <p class="sub" id="tss">Not connected. Enter any public channel ID (no private channels). Fields 1 to 6: HR, SpO2, temp, BP, respiration, battery.</p>
+  <p class="sub">Next push <b id="cd">15</b> s. Pushes so far: <b id="pc">0</b>.</p></div>
+ <div class="card"><h2>Blynk device</h2>
+  <div class="f"><label>Device auth token (32 characters)<input type="password" id="bltk" autocomplete="off"></label>
+  <label>Blynk server (the region shown in your Blynk console)<select id="blsrv"><option value="blynk.cloud">blynk.cloud (global)</option><option value="blr1.blynk.cloud">blr1.blynk.cloud (Bangalore)</option><option value="sgp1.blynk.cloud">sgp1.blynk.cloud (Singapore)</option><option value="fra1.blynk.cloud">fra1.blynk.cloud (Frankfurt)</option><option value="lon1.blynk.cloud">lon1.blynk.cloud (London)</option><option value="ny3.blynk.cloud">ny3.blynk.cloud (New York)</option></select></label></div>
+  <div class="row" style="margin-bottom:6px"><button class="pri" id="blc">Connect</button><a class="btn" href="https://blynk.cloud" target="_blank" rel="noopener">Open Blynk</a></div>
+  <p class="sub" id="bls" style="margin-bottom:6px">Not connected. Reads V0 to V5, writes V6 and V7.</p>
+  <label class="chk" style="margin:0 0 8px"><input type="checkbox" id="blx" checked> Fill empty pins: send dashboard readings to any of V0 to V5 that have no value (acts as the wearable)</label>
+  <div class="row" style="margin-bottom:8px"><button class="sw" id="buz" aria-pressed="true" aria-label="Alert buzzer V6"></button><span>Alert buzzer (V6): <b id="buzt">On</b></span></div>
+  <input type="range" id="lim" min="90" max="140" value="100" aria-label="Heart rate limit V7"><div class="sub">Heart rate alert limit (V7): <b id="limt">100</b> bpm</div></div>
+</div>
+
+<div class="card scroll"><h2>Recent ThingSpeak pushes</h2><table><thead><tr><th>Time</th><th>HR</th><th>SpO2</th><th>Temp</th><th>BP</th><th>Resp</th><th>Battery</th><th>Status</th></tr></thead><tbody id="log"></tbody></table></div>
+</section>
+
+<section id="p-con" hidden>
+<div class="card"><h2>How the CareBand healthcare IoT system works</h2>
+<p class="sub" style="margin-bottom:8px">Sensors on the wearable measure the patient, a gateway sends the readings to the cloud, and the cloud stores them, draws charts and raises alerts. Watch the dots travel from left to right.</p>
+<div class="scroll"><svg viewBox="0 0 840 170" width="840" height="170" role="img" aria-label="Data flows from wearable to gateway to cloud to clinician app">
+<path d="M150 75H690" stroke="var(--line)" stroke-width="4" fill="none" stroke-dasharray="6 6"/>
+<circle r="7" style="fill:var(--acc)"><animateMotion dur="4.5s" repeatCount="indefinite" path="M10 75H830"/></circle>
+<circle r="7" style="fill:var(--acc)"><animateMotion dur="4.5s" begin="-1.5s" repeatCount="indefinite" path="M10 75H830"/></circle>
+<circle r="7" style="fill:var(--bad)"><animateMotion dur="4.5s" begin="-3s" repeatCount="indefinite" path="M10 75H830"/></circle>
+<g style="fill:var(--card);stroke:var(--acc);stroke-width:3"><rect x="10" y="40" width="140" height="70" rx="10"/><rect x="230" y="40" width="140" height="70" rx="10"/><rect x="450" y="40" width="140" height="70" rx="10"/><rect x="690" y="40" width="140" height="70" rx="10"/></g>
+<g text-anchor="middle" font-size="15" font-weight="700"><text x="80" y="70">Wearable</text><text x="300" y="70">Gateway</text><text x="520" y="70">Cloud</text><text x="760" y="70">Alert app</text></g>
+<g text-anchor="middle" font-size="12" style="opacity:.75"><text x="80" y="90">sensors + MCU</text><text x="300" y="90">phone or ESP32</text><text x="520" y="90">ThingSpeak + Blynk</text><text x="760" y="90">patient + nurse</text>
+<text x="190" y="62">BLE</text><text x="410" y="62">Wi-Fi / MQTT</text><text x="640" y="62">Push</text>
+<text x="420" y="150">Teal dots are normal readings. The red dot is an abnormal reading that triggers an alert.</text></g></svg></div></div>
+<div class="steps" id="steps">
+<div class="step"><b>1</b>Sense<p>Optical, ECG, temperature and motion sensors measure the patient every second.</p></div>
+<div class="step"><b>2</b>Collect<p>The microcontroller filters noise and sends a small packet over Bluetooth LE to the gateway.</p></div>
+<div class="step"><b>3</b>Transmit<p>The gateway forwards data to the cloud over Wi-Fi using HTTP (ThingSpeak) or MQTT (Blynk).</p></div>
+<div class="step"><b>4</b>Store and show<p>ThingSpeak keeps the history and draws charts. Blynk shows live values and takes commands.</p></div>
+<div class="step"><b>5</b>Alert<p>If a value leaves its safe range, the buzzer, the phone and the nurse station are notified.</p></div></div>
+<div class="g3">
+<div class="card"><h2>Heart rate</h2><p>Optical PPG or ECG patch. Finds fast, slow or irregular beats.</p></div>
+<div class="card"><h2>SpO2</h2><p>Red and infrared LEDs measure blood oxygen. Low values mean breathing or circulation trouble.</p></div>
+<div class="card"><h2>Body temperature</h2><p>Skin sensor. Fever can signal infection.</p></div>
+<div class="card"><h2>Blood pressure</h2><p>Cuff or cuffless estimate. High values raise stroke and heart risk.</p></div>
+<div class="card"><h2>Respiration</h2><p>Chest motion or ECG-derived rate. Fast breathing is an early warning sign.</p></div>
+<div class="card"><h2>Battery</h2><p>Fuel gauge. A dead band means no monitoring, so low battery also alerts.</p></div></div>
+<div class="g3">
+<div class="card"><h2>ThingSpeak role</h2><p>Cloud time-series storage. Each reading goes to a field (1 to 6). It draws charts, keeps history and can trigger React or ThingHTTP actions.</p></div>
+<div class="card"><h2>Blynk role</h2><p>Mobile and web control layer. Readings map to virtual pins V0 to V5. The buzzer switch is V6 and the heart-rate limit is V7, written from the app back to the device.</p></div>
+<div class="card"><h2>Why it matters</h2><p>Remote monitoring lets clinicians react earlier, reduces hospital visits and keeps chronic patients safe at home. Privacy, encryption, battery life and sensor accuracy are the main challenges.</p></div></div>
+</section>
+
+<section id="p-ani" hidden>
+<div class="ani">
+<div class="card"><h2>Sensor switches</h2><p class="sub" style="margin-bottom:6px">Turn a sensor off and it stops sending data and cannot raise alerts. Use Force abnormal to test an alert (this tab only).</p>
+<div id="trows"></div><div class="row" style="margin-top:10px"><span class="state" id="anis">No active alerts</span></div></div>
+<div><div class="card"><h2>3D view of the live IoT system</h2><div id="v3d" style="position:relative;height:470px;touch-action:none;cursor:grab"></div><p class="sub" id="cap3d" style="margin-top:6px"></p><p class="sub">Teal = normal, red = abnormal, grey = sensor off. Drag to rotate, scroll to zoom.</p></div>
+<div class="card" style="margin-top:12px"><h2>Alert log</h2><div class="al" id="alog"><div>No events yet.</div></div></div></div></div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var V=[{n:"Heart rate",u:"bpm",lo:60,hi:100,a:40,b:160},{n:"SpO2",u:"%",lo:95,hi:100,a:85,b:100},{n:"Body temp",u:"°C",lo:36.1,hi:37.5,a:35,b:40},{n:"Blood pressure (sys)",u:"mmHg",lo:90,hi:130,a:80,b:170},{n:"Respiration",u:"br/min",lo:12,hi:20,a:6,b:30},{n:"Battery",u:"%",lo:20,hi:100,a:0,b:100}];
+var cur=[72,98,36.8,118,16,100],H=V.map(function(){return[]}),logs=[],t=0,run=true,cd=15,pc=0,lim=100,buz=true,ph=0;
+var $=function(i){return document.getElementById(i)};
+V.forEach(function(v,i){$("vitals").insertAdjacentHTML("beforeend",'<div class="card v"><div class="nm"><span>'+v.n+'</span><span class="state" id="s'+i+'">Normal</span></div><div class="val"><span id="v'+i+'">–</span><span class="u">'+v.u+'</span></div><div class="bar"><u style="left:'+(v.lo-v.a)/(v.b-v.a)*100+'%;width:'+(v.hi-v.lo)/(v.b-v.a)*100+'%"></u><i id="m'+i+'"></i></div><div class="rg">Normal '+v.lo+' to '+v.hi+'</div><canvas id="c'+i+'" height="46"></canvas></div>')});
+function col(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function state(i,x){var v=V[i];if(i===5)return x<10?"Low":x<v.lo?"Watch":"Normal";return x<v.lo?(x<v.lo*.92?"Low":"Watch"):x>v.hi?(x>v.hi*1.1?"High":"Watch"):"Normal"}
+function sim(){t++;var s=Math.sin(t/9);
+ cur[0]=Math.round(74+10*s+Math.random()*4-2+(t%90>70?30:0));
+ cur[1]=Math.round(97.5+1.2*Math.sin(t/13)+Math.random()*.6);
+ cur[2]=+(36.8+.2*Math.sin(t/40)+Math.random()*.05).toFixed(1);
+ cur[3]=Math.round(120+6*s+Math.random()*3);
+ cur[4]=Math.round(16+2*Math.sin(t/7));
+ cur[5]=Math.max(5,+(100-t*.02).toFixed(1));
+ simv=cur.slice();var L=live.bl||live.ts;if(L)for(var q=0;q<6;q++)if(L[q]!=null&&!isNaN(L[q]))cur[q]=L[q];
+ cur.forEach(function(v,i){H[i].push(v);if(H[i].length>60)H[i].shift()});
+ cd--;if(cd<=0)push()}
+function push(m){cd=15;pc++;logs.unshift({t:new Date().toLocaleTimeString(),v:cur.slice(),s:cur[0]>lim?"Alert":"Normal"});if(logs.length>6)logs.pop();if(!m)tsSend(false)}
+function spark(i){var c=$("c"+i),x=c.getContext("2d"),w=c.width=c.clientWidth*2,h=c.height=92,d=H[i],v=V[i];x.clearRect(0,0,w,h);
+ x.strokeStyle=col("--acc");x.lineWidth=3;x.beginPath();d.forEach(function(y,k){var X=k/59*w,Y=h-6-(y-v.a)/(v.b-v.a)*(h-12);k?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()}
+function ecgY(p){p=p%1;if(p<.1)return Math.sin(p/.1*Math.PI)*.12;if(p>.2&&p<.24)return-(p-.2)/.04*.15;if(p>.24&&p<.28)return(p-.24)/.04-.15;if(p>.28&&p<.32)return 1-(p-.28)/.04*1.25;if(p>.4&&p<.55)return Math.sin((p-.4)/.15*Math.PI)*.22;return 0}
+function ecg(){var c=$("ecg"),x=c.getContext("2d"),w=c.width=c.clientWidth*2,h=c.height=220;x.clearRect(0,0,w,h);
+ x.strokeStyle=col("--acc");x.lineWidth=3;x.beginPath();for(var i=0;i<w;i+=3){var p=(i/w*4+ph)*cur[0]/120;var y=h*.72-ecgY(p)*h*.55;i?x.lineTo(i,y):x.moveTo(i,y)}x.stroke();if(run)ph+=.012;requestAnimationFrame(ecg)}
+function draw(){var bad=0,txt="";
+ V.forEach(function(v,i){var x=cur[i],s=state(i,x);$("v"+i).textContent=x;var e=$("s"+i);e.textContent=s;e.className="state "+s;
+  $("m"+i).style.left=Math.max(0,Math.min(96,(x-v.a)/(v.b-v.a)*100))+"%";spark(i);if(s!=="Normal"){bad++;txt+=(txt?", ":"")+v.n}});
+ $("hrbig").textContent=cur[0];$("ts").textContent=new Date().toLocaleTimeString();$("cd").textContent=cd;$("pc").textContent=pc;
+ var o=$("ov");o.textContent=bad?"Check":"Normal";o.className="state "+(bad?"Watch":"Normal");$("ovt").textContent=bad?"Outside range: "+txt+".":"All vitals within range.";
+ var b=$("banner");if(cur[0]>lim){b.style.display="block";b.textContent="Heart rate "+cur[0]+" bpm is above the "+lim+" bpm limit."+(buz?" Buzzer sounding on the wearable.":" Buzzer is muted.")}else b.style.display="none";
+ $("log").innerHTML=logs.map(function(r){return"<tr><td>"+r.t+"</td><td>"+r.v[0]+"</td><td>"+r.v[1]+"</td><td>"+r.v[2]+"</td><td>"+r.v[3]+"</td><td>"+r.v[4]+"</td><td>"+r.v[5]+"</td><td>"+r.s+"</td></tr>"}).join("")}
+$("pause").onclick=function(){run=!run;this.textContent=run?"Pause":"Resume";$("st").textContent=run?"Live":"Paused";$("dot").style.background=run?"var(--ok)":"var(--mute)"};
+$("push").onclick=function(){push(true);tsSend(true);draw()};
+$("theme").onclick=function(){var r=document.documentElement,d=col("--bg")==="#0b1717";r.setAttribute("data-theme",d?"light":"dark");draw()};
+$("buz").onclick=function(){buz=!buz;this.setAttribute("aria-pressed",buz);$("buzt").textContent=buz?"On":"Off";blSet();draw()};
+$("lim").oninput=function(){lim=+this.value;$("limt").textContent=lim;draw()};$("lim").onchange=function(){blSet()};
+var live={ts:null,bl:null},tsT=null,blT=null;
+function setS(id,m,bad){var e=$(id);e.textContent=m;e.style.color=bad?"var(--bad)":"var(--mute)"}
+function srcUp(){$("src").textContent="Source: "+(blT?"Blynk":tsT?"ThingSpeak #"+$("tsid").value.trim():"simulated")}
+function net(e,m){return /^\d+$/.test(e.message)?m:"Could not reach the server. Open this HTML file locally in a browser with internet access."}
+function vals(j,p,o){return[0,1,2,3,4,5].map(function(n){var v=parseFloat(j[p+(n+o)]);return isNaN(v)?null:v})}
+function tsRead(){var id=$("tsid").value.trim();
+ fetch("https://api.thingspeak.com/channels/"+encodeURIComponent(id)+"/feeds/last.json").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){if(!j||!j.created_at)throw new Error("404");live.ts=vals(j,"field",1);setS("tss","Live from public channel "+id+". Last entry "+new Date(j.created_at).toLocaleTimeString()+".",false)}).catch(function(e){live.ts=null;setS("tss",net(e,"Channel not found, no data yet, or it is a private channel. Only public channels are supported."),true)})}
+function tsSend(force){var k=$("tsw").value.trim();if(!force&&!$("tsx").checked)return;if(!k){if(force)setS("tss","Enter a write API key to send data.",true);return}
+ var q=cur.map(function(v,i){return"field"+(i+1)+"="+v}).join("&");
+ fetch("https://api.thingspeak.com/update?api_key="+encodeURIComponent(k)+"&"+q).then(function(r){return r.text()}).then(function(x){setS("tss",x.trim()==="0"?"Send failed. Wait 15 s between updates and check the write key.":"Sent to the channel as entry "+x.trim()+".",x.trim()==="0")}).catch(function(e){setS("tss",net(e,""),true)})}
+function blTok(){var v=$("bltk").value.trim(),m=v.match(/token=([A-Za-z0-9_-]{32})/)||v.match(/[A-Za-z0-9_-]{32}/);return m?(m[1]||m[0]):v}
+function blBase(){return"https://"+$("blsrv").value+"/external/api/"}
+function netB(e){return /^\d+$/.test(e.message)?"Blynk rejected the request ("+e.message+"). Check the 32-character device token and that the device exists on this server.":"The browser could not read the response from "+$("blsrv").value+". Pick the region shown in your Blynk console. If it still fails, Blynk is blocking browser requests (CORS), so use ThingSpeak for live data on this page."}
+var simv=[],blFilled={};
+function blGot(a){var miss=[],on=$("blx").checked;a.forEach(function(v,q){if(v==null||v===0){if(on)blFilled[q]=1;else miss.push("V"+q)}});
+ var fq=Object.keys(blFilled);fq.forEach(function(q){a[q]=null});live.bl=a;
+ if(fq.length&&simv.length)fetch(blBase()+"update?token="+encodeURIComponent(blTok())+fq.map(function(q){return"&v"+q+"="+simv[q]}).join("")).catch(function(){});
+ setS("bls","Live from Blynk. Updated "+new Date().toLocaleTimeString()+"."+(fq.length?" Filling empty pins "+fq.map(function(q){return"V"+q}).join(", ")+" with dashboard readings.":miss.length?" No data yet on "+miss.join(", ")+". Tick the box below to fill them.":""),false)}
+$("blx").onchange=function(){if(!this.checked)blFilled={}};
+function blRead(){var tk=blTok();
+ fetch(blBase()+"get?token="+encodeURIComponent(tk)+"&v0&v1&v2&v3&v4&v5").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){blGot(vals(j,"v",0))}).catch(function(e){live.bl=null;setS("bls",netB(e),true)})}
+function blSet(){if(!blT)return;fetch(blBase()+"update?token="+encodeURIComponent(blTok())+"&v6="+(buz?1:0)+"&v7="+lim).catch(function(){})}
+$("tsc").onclick=function(){if(tsT){clearInterval(tsT);tsT=null;live.ts=null;this.textContent="Connect";setS("tss","Disconnected. Showing simulated data.",false);srcUp();return}
+ if(!$("tsid").value.trim()){setS("tss","Enter a public channel ID first.",true);return}
+ this.textContent="Disconnect";setS("tss","Connecting to public channel…",false);tsRead();tsT=setInterval(tsRead,15000);srcUp()};
+$("blc").onclick=function(){if(blT){clearInterval(blT);blT=null;live.bl=null;this.textContent="Connect";setS("bls","Disconnected. Showing simulated data.",false);srcUp();return}
+ if(!$("bltk").value.trim()){setS("bls","Enter the device auth token first.",true);return}
+ this.textContent="Disconnect";setS("bls","Connecting…",false);blRead();blT=setInterval(blRead,3000);blSet();srcUp()};
+var tabs={dash:"Dashboard",con:"Concept",ani:"3D Visualization"},tab="dash",stp=0;
+Object.keys(tabs).forEach(function(k){var b=document.createElement("button");b.textContent=tabs[k];b.setAttribute("role","tab");b.setAttribute("aria-selected",k===tab);b.onclick=function(){tab=k;[].forEach.call($("tabs").children,function(e){e.setAttribute("aria-selected",e===b)});["dash","con","ani"].forEach(function(s){$("p-"+s).hidden=s!==k});draw();if(k==="ani")animTick()};$("tabs").appendChild(b)});
+setInterval(function(){stp=(stp+1)%5;[].forEach.call(document.querySelectorAll(".step"),function(e,k){e.classList.toggle("on",k===stp)})},2000);
+var EN=[true,true,true,true,true,true],FO=[false,false,false,false,false,false],AB=[135,88,39.2,160,28,8],AL=[0,0,0,0,0,0],pk=[],alogs=[],fr=0;
+function av(i){return FO[i]?AB[i]:cur[i]}
+function alg(m,bad){alogs.unshift('<div'+(bad?' class="bad"':'')+'>'+new Date().toLocaleTimeString()+' '+m+'</div>');if(alogs.length>30)alogs.pop();$("alog").innerHTML=alogs.join("")}
+V.forEach(function(v,i){$("trows").insertAdjacentHTML("beforeend",'<div class="trow" id="tr'+i+'"><button class="sw" id="en'+i+'" aria-pressed="true" aria-label="Sensor on or off: '+v.n+'"></button><div><div>'+v.n+'</div><div class="vv" id="av'+i+'">–</div></div><button class="fb" id="fo'+i+'" aria-pressed="false">Force abnormal</button></div>');
+ $("en"+i).onclick=function(){EN[i]=!EN[i];this.setAttribute("aria-pressed",EN[i]);$("tr"+i).className="trow"+(EN[i]?"":" off");
+  if(!EN[i]){FO[i]=false;$("fo"+i).setAttribute("aria-pressed","false");if(AL[i]){AL[i]=0;alg(v.n+" sensor switched off. Alert cleared.",0)}else alg(v.n+" sensor switched off. No data is sent.",0)}else alg(v.n+" sensor switched on. Data streaming resumes.",0);animTick()};
+ $("fo"+i).onclick=function(){if(!EN[i])return;FO[i]=!FO[i];this.setAttribute("aria-pressed",FO[i]);animTick()}});
+function animTick(){V.forEach(function(v,i){var el=$("av"+i);if(!EN[i]){el.textContent="Sensor OFF, no data sent";return}var x=av(i),s=state(i,x);el.textContent=x+" "+v.u+" · "+s;
+ if(s!=="Normal"&&!AL[i]){AL[i]=1;alg("ALERT: "+v.n+" "+x+" "+v.u+" ("+s+"). Sent to patient phone and nurse station"+(buz?" and wearable buzzer.":". Buzzer is muted."),1)}
+ else if(s==="Normal"&&AL[i]){AL[i]=0;alg(v.n+" is back to normal ("+x+" "+v.u+").",0)}});
+ var n=AL.filter(Boolean).length;$("anis").textContent=n?n+" active alert"+(n>1?"s":""):"No active alerts";$("anis").className="state"+(n?" High":"");upd3d()}
+var T3=null,root,pg,SM=[],SL=[],LN=[],P3=[],SPw=[],GW,CL,NM,PP,NMs,PPs,RG=[],yaw=-.15,pit=.14,idle=0,alt=0,drag=null,pgeo,mT,mR;
+var SP=[[0,2.15,.58],[.8,1.1,.2],[0,3.05,.42],[-.82,1.95,.2],[0,1.65,.58],[-.85,1.1,.2]],LB=[[1.7,2.7],[2.4,1.3],[-1.7,3.4],[-2.3,2.4],[1.7,1.75],[-2.4,.9]];
+function mkLab(t,sx,sy,c){var cv=document.createElement("canvas");cv.width=320;cv.height=90;var o={tx:new THREE.CanvasTexture(cv),t:""};
+ o.sp=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tx,transparent:true,depthTest:false}));o.sp.scale.set(sx,sy,1);
+ o.set=function(a,b,c2){var k=a+"|"+b+"|"+c2;if(k===o.t)return;o.t=k;var g=cv.getContext("2d");g.clearRect(0,0,320,90);g.fillStyle="rgba(255,255,255,.93)";g.strokeStyle=c2;g.lineWidth=5;g.beginPath();g.rect(4,4,312,82);g.fill();g.stroke();g.fillStyle="#10302e";g.font="bold 30px sans-serif";g.textAlign="center";g.fillText(a,160,b?38:56);if(b){g.fillStyle=c2;g.font="26px sans-serif";g.fillText(b,160,72)}o.tx.needsUpdate=true};
+ o.set(t,"",c||"#0b7a75");return o}
+function init3d(){var el=$("v3d");
+ try{if(!window.THREE)throw 0;var W=el.clientWidth,Hh=el.clientHeight;
+ var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,W/Hh,.1,100),rd=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ rd.setSize(W,Hh);rd.setPixelRatio(Math.min(window.devicePixelRatio||1,2));el.appendChild(rd.domElement);
+ cam.position.set(0,5.5,17);cam.lookAt(0,2.4,0);root=new THREE.Group();sc.add(root);
+ sc.add(new THREE.AmbientLight(0xffffff,.75));var dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,10,8);sc.add(dl);
+ var M=function(c,e){return new THREE.MeshStandardMaterial({color:c,emissive:e||0,roughness:.6})};
+ function add(g,m,x,y,z,par){var o=new THREE.Mesh(g,m);o.position.set(x,y,z);(par||root).add(o);return o}
+ var BX=function(w,h,d){return new THREE.BoxGeometry(w,h,d)},CY=function(a,b,h){return new THREE.CylinderGeometry(a,b,h,16)},SPH=function(r){return new THREE.SphereGeometry(r,20,16)};
+ var grid=new THREE.GridHelper(20,20,0x88aaa8,0x88aaa8);grid.material.transparent=true;grid.material.opacity=.3;root.add(grid);
+ pg=new THREE.Group();pg.position.set(-6,0,0);root.add(pg);
+ var shirt=M(0x5f8fa0),skin=M(0xe3c9a8),pants=M(0x3b4a5a);
+ add(CY(.55,.5,1.7),shirt,0,1.7,0,pg);add(SPH(.38),skin,0,2.95,0,pg);add(CY(.2,.18,1),pants,-.25,.5,0,pg);add(CY(.2,.18,1),pants,.25,.5,0,pg);
+ add(CY(.13,.12,1.3),shirt,.78,1.65,0,pg);add(CY(.13,.12,1.3),shirt,-.78,1.65,0,pg);
+ var band=add(new THREE.TorusGeometry(.15,.05,8,20),M(0x0b7a75,0x0b7a75),.78,1.0,0,pg);band.rotation.x=Math.PI/2;
+ add(BX(.5,.3,.05),M(0x0b7a75,0x0b7a75),0,2.15,.57,pg);
+ SPw=SP.map(function(s){return new THREE.Vector3(s[0]-6,s[1],s[2])});
+ SM=SP.map(function(s,i){var m=add(SPH(.14),M(0x0b9d96,0x0b9d96),s[0],s[1],s[2],pg);var l=mkLab(V[i].n,1.9,.54);l.sp.position.set(LB[i][0],LB[i][1],.6);pg.add(l.sp);SL.push(l);return m});
+ GW=new THREE.Vector3(-2,1.9,0);CL=new THREE.Vector3(2,3.6,0);NM=new THREE.Vector3(6,1.8,-1.5);PP=new THREE.Vector3(6,1.4,1.6);
+ add(CY(.06,.06,1.2),M(0x667777),-2,.6,0);add(BX(.8,1.4,.12),M(0x222c2c),-2,1.9,0);add(BX(.66,1.2,.02),M(0x2e9e5b,0x1b6b3d),-2,1.9,.07);
+ var cm=M(0xf4fbfa,0x9fd8d3);[[0,0,.7],[-.75,-.15,.55],[.75,-.1,.6],[.1,.45,.5]].forEach(function(c){add(SPH(c[2]),cm,2+c[0],3.6+c[1],c[1]*0,undefined)});
+ add(CY(.08,.08,1.1),M(0x667777),6,.55,-1.5);NMs=add(BX(1.8,1.1,.08),M(0x2e9e5b,0x1b6b3d),6,1.8,-1.5);add(BX(1.9,1.2,.06),M(0x222c2c),6,1.8,-1.56);
+ PPs=add(BX(.62,1.1,.06),M(0x2e9e5b,0x1b6b3d),6,1.4,1.6);PPs.rotation.y=-.5;add(BX(.7,1.2,.04),M(0x222c2c),5.97,1.4,1.57).rotation.y=-.5;
+ [["Patient + CareBand",-6,4.1,0,2.6],["Gateway: phone or ESP32",-2,3.1,0,2.8],["Cloud: ThingSpeak + Blynk",2,5,0,3],["Nurse station",6,2.9,-1.5,2],["Patient phone",6,2.4,1.6,2]].forEach(function(l){var o=mkLab(l[0],l[4],l[4]*.28,"#0b7a75");o.sp.position.set(l[1],l[2],l[3]);root.add(o.sp)});
+ function line(a,b,c){var g=new THREE.BufferGeometry().setFromPoints([a,b]),o=new THREE.Line(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:.5}));root.add(o);return o}
+ LN=SPw.map(function(s){return line(s,GW,0x0b9d96)});LN.push(line(GW,CL,0x0b9d96),line(CL,NM,0x0b9d96),line(CL,PP,0x0b9d96));
+ for(var k=0;k<3;k++){var r=new THREE.Mesh(new THREE.RingGeometry(.25,.3,32),new THREE.MeshBasicMaterial({color:0xe0483f,transparent:true,side:THREE.DoubleSide}));r.position.set(.78,1.0,.2);pg.add(r);RG.push(r)}
+ pgeo=new THREE.SphereGeometry(.11,12,10);mT=new THREE.MeshBasicMaterial({color:0x0b9d96});mR=new THREE.MeshBasicMaterial({color:0xe0483f});
+ el.addEventListener("pointerdown",function(e){drag=[e.clientX,e.clientY];idle=Date.now();el.style.cursor="grabbing"});
+ window.addEventListener("pointerup",function(){drag=null;el.style.cursor="grab"});
+ window.addEventListener("pointermove",function(e){if(!drag)return;yaw+=(e.clientX-drag[0])*.008;pit=Math.max(-.1,Math.min(.5,pit+(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];idle=Date.now()});
+ el.addEventListener("wheel",function(e){e.preventDefault();cam.position.z=Math.max(9,Math.min(26,cam.position.z+e.deltaY*.01));idle=Date.now()},{passive:false});
+ T3={sc:sc,cam:cam,rd:rd,w:W,h:Hh,f:0};upd3d()}
+ catch(e){el.innerHTML='<p class="sub" style="padding:20px">The 3D view needs WebGL and an internet connection to load the three.js library.</p>';T3=null;aniLoop.off=1}}
+function upd3d(){var on=EN.filter(Boolean).length,n=AL.filter(Boolean).length;
+ $("cap3d").textContent=n?"ALERT: "+n+" abnormal reading"+(n>1?"s":"")+" travelled sensor, gateway, cloud, then to the nurse station and patient phone."+(buz?" The wearable buzzer is sounding.":" The buzzer is muted."):on+" of 6 sensors are streaming. Readings travel sensor, gateway, cloud and stay normal.";
+ if(T3)V.forEach(function(v,i){SL[i].set(v.n,EN[i]?av(i)+" "+v.u:"OFF",!EN[i]?"#8a9a99":state(i,av(i))!=="Normal"?"#d6453d":"#0b7a75")})}
+function render3d(){if(!T3){if(aniLoop.off)return;init3d();if(!T3)return}
+ var el=$("v3d"),W=el.clientWidth,Hh=el.clientHeight;if(W&&(W!==T3.w||Hh!==T3.h)){T3.w=W;T3.h=Hh;T3.rd.setSize(W,Hh);T3.cam.aspect=W/Hh;T3.cam.updateProjectionMatrix()}
+ var now=Date.now(),any=AL.some(Boolean),f=++T3.f;
+ root.rotation.y=yaw+(now-idle>4000?Math.sin(now/3500)*.2:0);root.rotation.x=pit;
+ SM.forEach(function(m,i){var off=!EN[i],ab=!off&&state(i,av(i))!=="Normal",c=off?0x8a9a99:ab?0xe0483f:0x0b9d96;
+  m.material.color.setHex(c);m.material.emissive.setHex(off?0:c);m.material.emissiveIntensity=ab?.6+.4*Math.sin(now/120):.35;
+  m.scale.setScalar(off?.8:ab?1.3+.25*Math.sin(now/120):1+.08*Math.sin(now/400+i));
+  LN[i].material.color.setHex(c);LN[i].material.opacity=off?.2:.5});
+ LN[7].material.color.setHex(any?0xe0483f:0x0b9d96);LN[8].material.color.setHex(any?0xe0483f:0x0b9d96);
+ if(f%40===0)V.forEach(function(v,i){if(EN[i]&&P3.length<50){var b=state(i,av(i))!=="Normal",pt=[SPw[i],GW,CL];if(b)pt.push(alt++%2?NM:PP);
+  var m=new THREE.Mesh(pgeo,b?mR:mT);m.visible=false;root.add(m);P3.push({m:m,pt:pt,p:-i*.05})}});
+ P3=P3.filter(function(k){var n=k.pt.length-1;k.p+=.018/n;if(k.p>=1){root.remove(k.m);return false}if(k.p<0)return true;
+  var s=k.p*n,j=Math.min(n-1,Math.floor(s)),q=s-j;k.m.visible=true;k.m.position.lerpVectors(k.pt[j],k.pt[j+1],q);k.m.position.y+=Math.sin(Math.PI*q)*.5;return true});
+ var pu=any?.5+.5*Math.sin(now/150):0;
+ [NMs,PPs].forEach(function(m){m.material.color.setHex(any?0xe0483f:0x2e9e5b);m.material.emissive.setHex(any?0xe0483f:0x1b6b3d);m.material.emissiveIntensity=any?.4+.6*pu:.3});
+ RG.forEach(function(r,k){var ph=(now/1000+k/3)%1,on=any&&buz;r.visible=on;if(on){r.scale.setScalar(1+ph*3.5);r.material.opacity=1-ph}});
+ pg.position.x=-6+(any&&buz?Math.sin(now/30)*.03:0);
+ T3.rd.render(T3.sc,T3.cam)}
+function aniLoop(){if(tab==="ani")render3d();requestAnimationFrame(aniLoop)}
+for(var k=0;k<20;k++)sim();cd=15;pc=0;push();pc=1;
+setInterval(function(){if(run){sim();draw();animTick()}},1000);ecg();draw();aniLoop();
+</script>
+</body>
+</html>
